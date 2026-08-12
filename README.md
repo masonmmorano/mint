@@ -19,6 +19,14 @@ corners, edges, and surface** — using publicly described PSA standards, entire
 
 ---
 
+## Preview
+
+<p align="center">
+  <img src="docs/images/app-mockup.svg" alt="Mockup of the Mint app: a Home screen with a Scan a card button and a Centering result screen with a grade estimate and measurement breakdown" width="720">
+</p>
+
+<p align="center"><sub>Mockup of the intended UI, not a live screenshot — Phases 1–2 are scaffolded but not yet verified on a physical device.</sub></p>
+
 ## Why Mint?
 
 Getting a card professionally graded is slow and expensive, and you often don't know if a card
