@@ -101,9 +101,9 @@ struct CaptureView: View {
                 Task { await capture() }
             } label: {
                 Circle()
-                    .fill(.white)
+                    .fill(Color.mintGreen)
                     .frame(width: 72, height: 72)
-                    .overlay(Circle().stroke(.white.opacity(0.6), lineWidth: 4).padding(-6))
+                    .overlay(Circle().stroke(.white.opacity(0.9), lineWidth: 4).padding(-6))
             }
             .disabled(scan.isProcessing)
         }

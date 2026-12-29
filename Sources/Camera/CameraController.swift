@@ -1,6 +1,5 @@
 import AVFoundation
 import CoreImage
-import UIKit
 
 /// Thin AVFoundation wrapper: configures a photo session and captures stills.
 /// Publishes the most recent captured image as a CGImage for the pipeline.
@@ -10,8 +9,10 @@ final class CameraController: NSObject, ObservableObject {
 
     @Published private(set) var status: Status = .unconfigured
 
-    let session = AVCaptureSession()
-    private let photoOutput = AVCapturePhotoOutput()
+    // Session objects are only mutated on `sessionQueue`.
+    nonisolated(unsafe) let session = AVCaptureSession()
+    nonisolated(unsafe) private let photoOutput = AVCapturePhotoOutput()
+    nonisolated private static let imageContext = CIContext()
     private let sessionQueue = DispatchQueue(label: "mint.camera.session")
     private var captureContinuation: CheckedContinuation<CGImage, Error>?
 
@@ -33,7 +34,14 @@ final class CameraController: NSObject, ObservableObject {
         }
     }
 
-    private func configureSession() {
+    nonisolated private func configureSession() {
+        // Already set up (view reappeared): just resume.
+        if !session.inputs.isEmpty {
+            if !session.isRunning { session.startRunning() }
+            Task { @MainActor in self.status = .ready }
+            return
+        }
+
         session.beginConfiguration()
         session.sessionPreset = .photo
 
@@ -50,6 +58,11 @@ final class CameraController: NSObject, ObservableObject {
 
         session.addInput(input)
         session.addOutput(photoOutput)
+        // App is portrait-only; tag stills as portrait so orientation can be baked in.
+        if let connection = photoOutput.connection(with: .video),
+           connection.isVideoRotationAngleSupported(90) {
+            connection.videoRotationAngle = 90
+        }
         session.commitConfiguration()
         session.startRunning()
         Task { @MainActor in self.status = .ready }
@@ -63,7 +76,8 @@ final class CameraController: NSObject, ObservableObject {
 
     /// Capture a single still and return it as a CGImage.
     func capturePhoto() async throws -> CGImage {
-        try await withCheckedThrowingContinuation { continuation in
+        guard captureContinuation == nil else { throw CaptureError.busy }
+        return try await withCheckedThrowingContinuation { continuation in
             self.captureContinuation = continuation
             let settings = AVCapturePhotoSettings()
             sessionQueue.async { [weak self] in
@@ -78,20 +92,25 @@ extension CameraController: AVCapturePhotoCaptureDelegate {
     nonisolated func photoOutput(_ output: AVCapturePhotoOutput,
                                  didFinishProcessingPhoto photo: AVCapturePhoto,
                                  error: Error?) {
-        Task { @MainActor in
-            defer { captureContinuation = nil }
-            if let error {
-                captureContinuation?.resume(throwing: error)
-                return
-            }
-            guard let data = photo.fileDataRepresentation(),
-                  let image = UIImage(data: data)?.cgImage else {
-                captureContinuation?.resume(throwing: CaptureError.noImage)
-                return
-            }
-            captureContinuation?.resume(returning: image)
+        let result: Result<CGImage, Error>
+        if let error {
+            result = .failure(error)
+        } else if let data = photo.fileDataRepresentation(), let image = Self.uprightImage(from: data) {
+            result = .success(image)
+        } else {
+            result = .failure(CaptureError.noImage)
         }
+        Task { @MainActor in
+            captureContinuation?.resume(with: result)
+            captureContinuation = nil
+        }
+    }
+
+    /// Decode a photo with its EXIF orientation applied to the pixels.
+    nonisolated static func uprightImage(from data: Data) -> CGImage? {
+        guard let image = CIImage(data: data, options: [.applyOrientationProperty: true]) else { return nil }
+        return imageContext.createCGImage(image, from: image.extent)
     }
 }
 
-enum CaptureError: Error { case noImage }
+enum CaptureError: Error { case noImage, busy }

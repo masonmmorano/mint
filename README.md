@@ -21,11 +21,16 @@ corners, edges, and surface** — using publicly described PSA standards, entire
 
 ## Preview
 
-<p align="center">
-  <img src="docs/images/app-mockup.svg" alt="Mockup of the Mint app: a Home screen with a Scan a card button and a Centering result screen with a grade estimate and measurement breakdown" width="720">
-</p>
+<table>
+  <tr>
+    <td align="center" width="25%"><img src="docs/images/render-home-empty.png" alt="Home screen with a Scan a card button and zero scans" width="200"><br><sub>Home, first launch</sub></td>
+    <td align="center" width="25%"><img src="docs/images/render-home-scan.png" alt="Home screen showing one scan and its centering estimate" width="200"><br><sub>Home, after a scan</sub></td>
+    <td align="center" width="25%"><img src="docs/images/render-capture.png" alt="Camera screen with a sample card on a wooden table lined up in the guide" width="200"><br><sub>Scanning a card</sub></td>
+    <td align="center" width="25%"><img src="docs/images/render-result.png" alt="Result screen with a centering ceiling of 9 and the measured border splits" width="200"><br><sub>Centering estimate</sub></td>
+  </tr>
+</table>
 
-<p align="center"><sub>Mockup of the intended UI, not a live screenshot — Phases 1–2 are scaffolded but not yet verified on a physical device.</sub></p>
+<p align="center"><sub>Phases 1–2 are not yet verified on a physical device. Renders based on the app's SwiftUI code, not device screenshots. The glass menu bar effect is simulated. The card is a made-up sample; its measurements come from Mint's analysis code. Grades are unofficial estimates of centering only.</sub></p>
 
 ## Why Mint?
 

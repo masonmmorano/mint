@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// App shell: a custom bottom bar over the selected screen, with a center
+/// App shell: a floating glass bar over the selected screen, with a center
 /// scan action presented as a full-screen camera flow.
 struct RootView: View {
     @State private var selection: AppTab = .home
@@ -10,9 +10,15 @@ struct RootView: View {
         ZStack(alignment: .bottom) {
             content
                 // Reserve space so screen content isn't hidden behind the bar.
-                .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 50) }
+                .safeAreaInset(edge: .bottom) { Color.clear.frame(height: MainTabBar.contentInset) }
 
-            MainTabBar(selection: $selection) { showingScan = true }
+            // Positioned from the physical screen edge; content scrolls underneath.
+            VStack(spacing: 0) {
+                Spacer()
+                MainTabBar(selection: $selection) { showingScan = true }
+                    .padding(.bottom, MainTabBar.bottomMargin)
+            }
+            .ignoresSafeArea(.container, edges: .bottom)
         }
         .ignoresSafeArea(.keyboard)
         .fullScreenCover(isPresented: $showingScan) {

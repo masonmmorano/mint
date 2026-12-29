@@ -94,5 +94,5 @@ struct ScanDetailView: View {
         if let value { LabeledContent(label, value: "\(value)") }
     }
 
-    private func splitText(_ s: Int) -> String { "\(s)/\(100 - s)" }
+    private func splitText(_ s: Int) -> String { s > 0 ? "\(s)/\(100 - s)" : "—" }
 }
