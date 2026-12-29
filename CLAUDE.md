@@ -48,6 +48,7 @@ project picks up the folder automatically.
 ```
 project.yml              XcodeGen project definition (perms, target, iOS 17)
 Sources/
+  Assets.xcassets        AccentColor + (empty) AppIcon
   MintApp.swift          @main (+ SwiftData modelContainer)
   Views/                 RootView (+ custom MainTabBar), HomeView, GuideView, MenuView,
                          CaptureView, CenteringResultView,
@@ -68,6 +69,8 @@ Datasets/                (gitignored) — note: on-device data lives in the app'
   for easy calibration against real captures — don't bury magic numbers inline.
 - Centering math + tolerances mirror STANDARDS.md §1 exactly (`CenteringTolerances`).
   If STANDARDS changes, update `GradeModels.swift` to match.
+- Colors: the app accent is `Assets.xcassets/AccentColor` (evergreen, pale mint in dark);
+  camera actions use `Color.mintGreen`. Don't hardcode blue or rely on the system tint.
 - All graded output must be presented as an estimate with the disclaimer visible.
 
 ## Status / changelog

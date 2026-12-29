@@ -3,9 +3,9 @@ import SwiftUI
 extension Color {
     /// Brand mint (#3EB489), used for the camera actions.
     static let mintGreen = Color(red: 0.243, green: 0.706, blue: 0.537)
-    /// Deep evergreen (#1B6B50) / pale mint (#7FDDBB): selected-tab tint in light / dark mode.
+    /// Deep evergreen (#1B6B50), for filled buttons with white text in light and dark mode.
+    /// Everything else uses the app accent: Assets.xcassets/AccentColor (pale mint in dark).
     static let evergreen = Color(red: 0.106, green: 0.420, blue: 0.314)
-    static let paleMint = Color(red: 0.498, green: 0.867, blue: 0.733)
 }
 
 /// Tabs in the custom bottom bar. Scan is a center action, not a tab.
@@ -25,9 +25,6 @@ struct MainTabBar: View {
     private let barHeight: CGFloat = 62
     private let scanSize: CGFloat = 60
     @Namespace private var highlight
-    @Environment(\.colorScheme) private var colorScheme
-
-    private var selectedTint: Color { colorScheme == .dark ? .paleMint : .evergreen }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -69,7 +66,7 @@ struct MainTabBar: View {
                 Text(label)
                     .font(.system(size: 10, weight: .medium))
             }
-            .foregroundStyle(selection == tab ? selectedTint : Color.secondary)
+            .foregroundStyle(selection == tab ? Color.accentColor : Color.secondary)
             .frame(maxWidth: .infinity)
             .frame(height: barHeight - 12)
             .background {

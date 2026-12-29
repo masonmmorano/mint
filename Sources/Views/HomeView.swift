@@ -19,7 +19,7 @@ struct HomeView: View {
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 28)
-                        .background(.tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 16))
+                        .background(Color.mintGreen.opacity(0.2), in: RoundedRectangle(cornerRadius: 16))
                     }
                     .buttonStyle(.plain)
 

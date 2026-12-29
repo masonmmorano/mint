@@ -31,6 +31,7 @@ struct CenteringResultView: View {
 
                 Button("Done", action: onDone)
                     .buttonStyle(.borderedProminent)
+                    .tint(Color.evergreen)
                     .controlSize(.large)
             }
             .padding()
