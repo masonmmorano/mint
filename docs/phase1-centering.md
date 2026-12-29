@@ -31,7 +31,7 @@ AVFoundation capture (guided, locked exposure/focus)
 |---|---|---|
 | Blur | variance of Laplacian over a downscaled grayscale crop | variance < threshold (too soft) |
 | Glare | fraction of near-white, low-detail blown-highlight pixels | fraction > threshold |
-| Fill | card-quad area / frame area | < ~60% (card too small/far) |
+| Fill | card-quad area / frame area | < ~18% (the on-screen guide itself spans only ~27% of the photo) |
 | Perspective | max corner-angle deviation from 90° / side-length skew | too skewed (not top-down) |
 
 Thresholds start as constants in `QualityGate` and get tuned against real captures.

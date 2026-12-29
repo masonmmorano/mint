@@ -72,8 +72,8 @@ Datasets/                (gitignored) — note: on-device data lives in the app'
 
 ## Status / changelog
 
-- **Phase 0 (done):** XcodeGen scaffold + SwiftUI shell. **Custom bottom bar**
-  (`MainTabBar`): Home · Guide · (raised center camera "scan" bump) · Binder (history,
+- **Phase 0 (done):** XcodeGen scaffold + SwiftUI shell. **Floating glass bar**
+  (`MainTabBar`; Liquid Glass on iOS 26+, frosted material on 17–25, needs Xcode 26+ for glass): Home · Guide · (raised center camera "scan" bump) · Binder (history,
   9-pocket grid icon) · Menu (hamburger). Scan is a center action presented as a
   full-screen camera cover, not a tab.
 - **Phase 1 (code scaffolded, UNVERIFIED on device):** guided capture → quality gate →
@@ -87,6 +87,11 @@ Datasets/                (gitignored) — note: on-device data lives in the app'
   lists scans (thumbnail, centering grade, labeled badge, swipe-to-delete); `ScanDetailView`
   shows images + analysis; `LabelEditorView` records the known PSA grade (source, cert #,
   per-pillar) as ground truth. No backend — all on device.
+- **Pre-device fixes (synthetic tests only, app still never built):** photo orientation baked
+  in; sideways cards rotated; card edges refined after Vision's quad; sub-pixel border ridge;
+  fill/tilt quality checks; CV moved off the main actor; borderless back never graded.
+  Known gaps: full-art cards can still classify as `uncertain` and get a number; no Create ML
+  export yet (Phase 2 leftover); exposure/focus lock not implemented.
 - **Next:** verify Phases 1–2 on device → tune centering thresholds → Phase 3 (per-pillar
   Core ML models trained on the accumulated labeled crops, per docs/data-collection.md).
 

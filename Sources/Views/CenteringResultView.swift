@@ -37,6 +37,7 @@ struct CenteringResultView: View {
         }
         .navigationTitle("Centering")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden()   // scan is finished; leave via Done
     }
 
     private var gradeHeader: some View {
@@ -77,7 +78,7 @@ struct CenteringResultView: View {
         g.rounded() == g ? "\(Int(g))" : String(format: "%.1f", g)
     }
 
-    private func splitText(_ s: Int) -> String { "\(s)/\(100 - s)" }
+    private func splitText(_ s: Int) -> String { s > 0 ? "\(s)/\(100 - s)" : "—" }
 }
 
 /// Draws the detected inner frame over the card to show what was measured.

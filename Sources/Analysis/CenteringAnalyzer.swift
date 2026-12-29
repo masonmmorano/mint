@@ -34,14 +34,17 @@ enum CenteringAnalyzer {
         else { return nil }
 
         let w = gray.width, h = gray.height
-        let L = left, R = w - right, T = top, B = h - bottom
+        let L = left, R = Double(w) - right, T = top, B = Double(h) - bottom
         guard L > 0, R > 0, T > 0, B > 0 else { return nil }
 
         let horizontal = split(L, R)
         let vertical = split(T, B)
         let worse = max(horizontal, vertical)
 
-        let innerFrame = CGRect(x: left, y: top, width: right - left, height: bottom - top)
+        // Report the frame in the input image's pixels, not the downscaled buffer's.
+        let sx = Double(image.width) / Double(w), sy = Double(image.height) / Double(h)
+        let innerFrame = CGRect(x: left * sx, y: top * sy,
+                                width: (right - left) * sx, height: (bottom - top) * sy)
         let confidence = ridgeConfidence(colProfile, rowProfile)
 
         return CenteringMeasurement(
@@ -53,7 +56,8 @@ enum CenteringAnalyzer {
 
     /// Combine front + optional back into a graded result.
     static func result(front: CenteringMeasurement, back: CenteringMeasurement?) -> CenteringResult {
-        guard front.cardClass != .borderless else {
+        // An unreadable face has split 0, which must never be graded as if it were perfect.
+        guard front.cardClass != .borderless, back?.cardClass != .borderless else {
             return CenteringResult(front: front, back: back, grade: nil, isHalfPointCandidate: false)
         }
         let grade = CenteringTolerances.grade(front: front.split, back: back?.split)
@@ -66,8 +70,8 @@ enum CenteringAnalyzer {
     private enum Direction { case start, end }
 
     /// Scan inward from one edge of a 1-D profile to the first prominent gradient ridge.
-    /// Returns the index (in profile coordinates) of the border→art boundary.
-    private static func innerRidge(_ profile: [Double], from dir: Direction, length: Int) -> Int? {
+    /// Returns the sub-pixel position of the border→art boundary.
+    private static func innerRidge(_ profile: [Double], from dir: Direction, length: Int) -> Double? {
         let n = profile.count
         guard n > 4 else { return nil }
         let ignore = Int(Double(n) * edgeIgnoreFraction)
@@ -80,7 +84,15 @@ enum CenteringAnalyzer {
 
         for i in range where i >= 0 && i < n {
             if profile[i] >= baseline * minRidgeProminence {
-                return Int(Double(i) / Double(n) * Double(length))
+                // Climb from the first crossing to the ridge's peak, then take the local
+                // centroid; stopping at the crossing would bias toward the card edge.
+                let step = dir == .start ? 1 : -1
+                var peak = i
+                while profile.indices.contains(peak + step), profile[peak + step] > profile[peak] { peak += step }
+                let window = max(0, peak - 2)...min(n - 1, peak + 2)
+                let mass = window.reduce(0.0) { $0 + profile[$1] }
+                let center = window.reduce(0.0) { $0 + Double($1) * profile[$1] } / mass
+                return (center + 0.5) / Double(n) * Double(length)
             }
         }
         return nil
@@ -106,10 +118,10 @@ enum CenteringAnalyzer {
 
     // MARK: - Helpers
 
-    private static func split(_ a: Int, _ b: Int) -> Int {
+    private static func split(_ a: Double, _ b: Double) -> Int {
         let total = a + b
         guard total > 0 else { return 50 }
-        return Int((Double(max(a, b)) / Double(total) * 100).rounded())
+        return Int((max(a, b) / total * 100).rounded())
     }
 }
 

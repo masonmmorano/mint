@@ -27,19 +27,23 @@ final class ScanModel: ObservableObject {
         statusMessage = nil
         defer { isProcessing = false }
 
-        guard let detection = CardDetector.detect(in: captured) else {
-            statusMessage = "Couldn't find the card. Fit it inside the guide and try again."
+        // Heavy CV runs off the main actor so the progress UI stays live.
+        let outcome = await Task.detached(priority: .userInitiated) {
+            Self.analyze(captured)
+        }.value
+
+        let rectified: CGImage, measurement: CenteringMeasurement
+        switch outcome {
+        case .rejected(let message):
+            statusMessage = message
             return false
+        case .accepted(let image, let measured):
+            (rectified, measurement) = (image, measured)
         }
 
-        let quality = QualityGate.evaluate(detection.rectified)
-        guard quality.passed else {
-            statusMessage = quality.issues.map(\.rawValue).joined(separator: "\n")
-            return false
-        }
-
-        guard let measurement = CenteringAnalyzer.measure(detection.rectified) else {
-            statusMessage = "Couldn't measure centering. Try better, even lighting."
+        // Pokémon backs always have a border, so a borderless read is a bad shot.
+        if step == .back, measurement.cardClass == .borderless {
+            statusMessage = "Couldn't read the back's border. Try again, or skip the back."
             return false
         }
 
@@ -50,12 +54,12 @@ final class ScanModel: ObservableObject {
 
         switch step {
         case .front:
-            rectifiedFront = detection.rectified
+            rectifiedFront = rectified
             frontMeasurement = measurement
             step = .back
             return true
         case .back:
-            rectifiedBack = detection.rectified
+            rectifiedBack = rectified
             if let front = frontMeasurement {
                 result = CenteringAnalyzer.result(front: front, back: measurement)
             }
@@ -64,6 +68,25 @@ final class ScanModel: ObservableObject {
         case .done:
             return false
         }
+    }
+
+    private enum Outcome {
+        case rejected(String)
+        case accepted(CGImage, CenteringMeasurement)
+    }
+
+    nonisolated private static func analyze(_ captured: CGImage) -> Outcome {
+        guard let detection = CardDetector.detect(in: captured) else {
+            return .rejected("Couldn't find the card. Fit it inside the guide and try again.")
+        }
+        let quality = QualityGate.evaluate(detection)
+        guard quality.passed else {
+            return .rejected(quality.issues.map(\.rawValue).joined(separator: "\n"))
+        }
+        guard let measurement = CenteringAnalyzer.measure(detection.rectified) else {
+            return .rejected("Couldn't measure centering. Try better, even lighting.")
+        }
+        return .accepted(detection.rectified, measurement)
     }
 
     /// Skip the back face and grade on the front only.
